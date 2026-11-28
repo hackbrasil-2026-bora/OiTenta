@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { authRepository } from "../data";
@@ -15,12 +15,9 @@ describe("W03 login", () => {
     expect(screen.getByText("Bora começar pelo degrau mais fácil?")).toBeTruthy();
   });
 
-  it("\"Entrar direto como Arthur (demo)\" chama o repositório de auth e vai para o Hoje", async () => {
-    const demo = vi.spyOn(authRepository, "demo");
+  it("não mostra a opção de demo (versão do hackathon, 28/11/2026)", () => {
     render(<LoginPage mode="login" />);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Entrar direto como Arthur (demo)" })));
-    expect(demo).toHaveBeenCalledOnce();
-    expect(push).toHaveBeenCalledWith("/hoje");
+    expect(screen.queryByRole("button", { name: /demo/i })).toBeNull();
   });
 
   it("Entrar envia e-mail e senha", async () => {
@@ -66,10 +63,9 @@ describe("W04 cadastro", () => {
     expect(push).toHaveBeenCalledWith("/onboarding");
   });
 
-  it("\"Pular e ver o onboarding (demo)\" vai para o onboarding", async () => {
+  it("não mostra a opção de demo (versão do hackathon, 28/11/2026)", () => {
     render(<LoginPage mode="cadastro" />);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pular e ver o onboarding (demo)" })));
-    expect(push).toHaveBeenCalledWith("/onboarding");
+    expect(screen.queryByRole("button", { name: /demo/i })).toBeNull();
   });
 });
 
@@ -94,3 +90,46 @@ describe("W04 cadastro: termos (28/11/2026)", () => {
   });
 });
 
+
+describe("W04 cadastro: requisitos da senha (28/11/2026)", () => {
+  const items = () => within(screen.getByRole("list", { name: "Requisitos da senha" })).getAllByRole("listitem");
+  const pending = () => items().filter((li) => li.getAttribute("data-ok") === "false").map((li) => li.textContent);
+
+  it("mostra a lista de requisitos e atualiza enquanto digita", () => {
+    render(<LoginPage mode="cadastro" />);
+    expect(pending()).toHaveLength(5);
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "A" } });
+    expect(pending()).toEqual(["Pelo menos 8 caracteres", "Uma letra minúscula", "Um número", "Um caractere especial (ex.: ! @ # $)"]);
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "Senha123!" } });
+    expect(pending()).toEqual([]);
+  });
+
+  it("Criar conta com senha fraca diz o que falta e não cadastra", async () => {
+    const register = vi.spyOn(authRepository, "register");
+    render(<LoginPage mode="cadastro" />);
+    fireEvent.change(screen.getByLabelText("Como você quer ser chamado?"), { target: { value: "Arthur" } });
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "nova@faculdade.edu.br" } });
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "a" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Criar conta" })));
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Sua senha ainda precisa ter: pelo menos 8 caracteres, uma letra maiúscula, um número e um caractere especial (ex.: ! @ # $).",
+    );
+    expect(register).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("depois do aviso, a mensagem acompanha a senha e some quando ela fica completa", async () => {
+    render(<LoginPage mode="cadastro" />);
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "a" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Criar conta" })));
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "Abcdefgh1" } });
+    expect(screen.getByRole("alert").textContent).toBe("Sua senha ainda precisa ter: um caractere especial (ex.: ! @ # $).");
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "Abcdefgh1!" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("o login não mostra os requisitos", () => {
+    render(<LoginPage mode="login" />);
+    expect(screen.queryByLabelText("Requisitos da senha")).toBeNull();
+  });
+});

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
+import { isoToBrDate } from "../src/modules/core/format/br-date.format";
+import { demoCredentials } from "./support/demo-credentials";
 import { todayRoom } from "./support/today-room";
 
 // Etapa E (web): fluxo principal de ponta a ponta contra o backend local real (NEXT_PUBLIC_DATA_SOURCE=http).
@@ -71,7 +73,11 @@ test("fluxo principal: login demo → onboarding → objetivo → plano → ramp
   await test.step("login demo", async () => {
     await page.goto("/entrar");
     await shot(page, "01-entrar");
-    await page.getByRole("button", { name: "Entrar direto como Arthur (demo)" }).click();
+    const demo = demoCredentials();
+    await page.getByLabel("E-mail", { exact: true }).fill(demo.email);
+    await page.getByLabel("Senha", { exact: true }).fill(demo.password);
+    // O nome acessível leva o glifo do ícone da seta ("Entrar ").
+    await page.getByRole("button", { name: /^Entrar\W*$/ }).click();
     await expect(page).toHaveURL(/\/onboarding$/);
   });
 
@@ -105,7 +111,7 @@ test("fluxo principal: login demo → onboarding → objetivo → plano → ramp
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Prefiro preencher à mão" }).click();
     await dialog.getByLabel("Objetivo", { exact: true }).fill(goalTitle);
-    await dialog.getByLabel("Entrega", { exact: true }).fill(deadline);
+    await dialog.getByLabel("Entrega", { exact: true }).fill(isoToBrDate(deadline));
     for (let i = 0; i < steps.length; i++) {
       await dialog.getByRole("button", { name: "Adicionar etapa" }).click();
       await dialog.getByLabel(`Etapa ${i + 1}`, { exact: true }).fill(steps[i]);
