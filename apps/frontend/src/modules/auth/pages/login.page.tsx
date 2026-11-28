@@ -8,10 +8,11 @@ import { PRIMARY_BTN } from "@/modules/core/components/ui";
 import Broto from "@/modules/landing/components/broto.component";
 import { schedulingRepository } from "@/modules/scheduling/data";
 import { authRepository } from "../data";
+import { PASSWORD_RULES, missingPasswordRules, passwordErrorMessage } from "../logic/password-rules.logic";
 
-// W03 login e W04 cadastro (AppLogin.dc.html). No login, os campos vêm preenchidos como no protótipo;
-// no cadastro, começam vazios, só com os placeholders.
-const PROTOTYPE_LOGIN = { email: "arthur@faculdade.edu.br", password: "bora1234" };
+// W03 login e W04 cadastro (AppLogin.dc.html). Os campos começam vazios, só com os placeholders (no
+// protótipo, o login vinha preenchido). Sem as opções de demo. Ambos tirados para a versão do hackathon
+// (28/11/2026). No cadastro, os requisitos da senha aparecem abaixo do campo e o "Criar conta" diz o que falta.
 export type AuthMode = "login" | "cadastro";
 
 const TEXT = {
@@ -20,14 +21,12 @@ const TEXT = {
     cta: "Entrar",
     headline: "Bora começar pelo degrau mais fácil?",
     sub: "Seu plano de hoje já tá pronto. É só entrar e tocar em “Vamos começar?”.",
-    demo: "Entrar direto como Arthur (demo)",
   },
   cadastro: {
     title: "Criar sua conta",
     cta: "Criar conta",
     headline: "Oi! Eu sou o Broto. Vamos montar seu plano sem drama?",
     sub: "Leva uns minutos: você me mostra quando tá livre e eu cuido do resto.",
-    demo: "Pular e ver o onboarding (demo)",
   },
 };
 
@@ -57,9 +56,13 @@ export default function LoginPage({ mode }: { mode: AuthMode }) {
   const t = TEXT[mode];
   const isCad = mode === "cadastro";
   const [nome, setNome] = useState("");
-  const [email, setEmail] = useState(isCad ? "" : PROTOTYPE_LOGIN.email);
-  const [senha, setSenha] = useState(isCad ? "" : PROTOTYPE_LOGIN.password);
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Depois de um "Criar conta" com senha fraca, o aviso acompanha a senha enquanto ela é corrigida.
+  const [checkPassword, setCheckPassword] = useState(false);
+  const missing = missingPasswordRules(senha);
+  const shownError = checkPassword && missing.length ? passwordErrorMessage(missing) : error;
 
   // P12/W11: depois do login, sem disponibilidade (404) vai para o onboarding; com, para o Hoje.
   const goAfterLogin = async () => {
@@ -83,6 +86,10 @@ export default function LoginPage({ mode }: { mode: AuthMode }) {
   const submit = () =>
     run(async () => {
       if (isCad) {
+        if (missing.length) {
+          setCheckPassword(true);
+          return;
+        }
         await authRepository.register({ name: nome, email, password: senha, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
         await authRepository.login({ email, password: senha });
         router.push("/onboarding");
@@ -90,16 +97,6 @@ export default function LoginPage({ mode }: { mode: AuthMode }) {
         await authRepository.login({ email, password: senha });
         await goAfterLogin();
       }
-    });
-
-  const demo = () =>
-    run(async () => {
-      if (isCad) {
-        router.push("/onboarding");
-        return;
-      }
-      await authRepository.demo();
-      await goAfterLogin();
     });
 
   const tab = (on: boolean) =>
@@ -131,15 +128,25 @@ export default function LoginPage({ mode }: { mode: AuthMode }) {
           {isCad && <Field id="nome" label="Como você quer ser chamado?" icon="user" value={nome} onChange={setNome} placeholder="Arthur" />}
           <Field id="email" label="E-mail" icon="envelope-simple" value={email} onChange={setEmail} placeholder="voce@faculdade.edu.br" />
           <Field id="senha" label="Senha" icon="lock-simple" type="password" value={senha} onChange={setSenha} placeholder="••••••••" />
-          {error && (
-            <p role="alert" className="m-0 text-[14px]/[20px] font-bold text-danger">{error}</p>
+          {isCad && (
+            <ul aria-label="Requisitos da senha" className="m-0 -mt-2 flex list-none flex-col gap-1 p-0">
+              {PASSWORD_RULES.map((r) => {
+                const ok = r.ok(senha);
+                return (
+                  <li key={r.id} data-ok={ok} className={`flex items-center gap-1.5 text-[13px]/[18px] font-bold ${ok ? "text-pri" : "text-tx2"}`}>
+                    <i aria-hidden className={`${ok ? "ph-fill ph-check-circle" : "ph ph-circle"} text-[16px]`} />
+                    {r.label}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {shownError && (
+            <p role="alert" className="m-0 text-[14px]/[20px] font-bold text-danger">{shownError}</p>
           )}
           <button type="button" onClick={submit} className={`mt-2 ${PRIMARY_BTN}`}>
             {t.cta}
             <i className="ph-bold ph-arrow-right text-[18px]" />
-          </button>
-          <button type="button" onClick={demo} className="h-11 cursor-pointer rounded-full bg-transparent text-[15px]/none font-extrabold text-blue hover:bg-blue-soft">
-            {t.demo}
           </button>
           {isCad && (
             <p className="m-0 text-center text-[13px]/[18px] font-semibold text-tx2">

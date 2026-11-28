@@ -43,7 +43,7 @@ describe("novo objetivo — W30 começando vazia (P20)", () => {
     render(<NewGoalModal onClose={() => {}} onCreated={onCreated} />);
     fireEvent.click(screen.getByRole("button", { name: "Prefiro preencher à mão" }));
     fireEvent.change(screen.getByLabelText("Objetivo"), { target: { value: "Trabalho de Algoritmos" } });
-    fireEvent.change(screen.getByLabelText("Entrega"), { target: { value: "2026-11-24" } });
+    fireEvent.change(screen.getByLabelText("Entrega"), { target: { value: "24112026" } });
     fireEvent.click(screen.getByRole("button", { name: "Adicionar etapa" }));
     fireEvent.change(screen.getByLabelText("Etapa 1"), { target: { value: "Ler o enunciado" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Encaixar no meu calendário" })));
@@ -130,7 +130,7 @@ describe("novo objetivo com IA — W27 → W29 → W30 preenchida (IA1, IA3)", (
     expect(screen.getByText("Novo objetivo · 3 de 3")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Quebrei em etapas pra você" })).toBeTruthy();
     expect((screen.getByLabelText("Objetivo") as HTMLInputElement).value).toBe("Trabalho de Algoritmos");
-    expect((screen.getByLabelText("Entrega") as HTMLInputElement).value).toBe("2026-11-24");
+    expect((screen.getByLabelText("Entrega") as HTMLInputElement).value).toBe("24/11/2026");
     expect(screen.getByText("2 etapas · edite o que quiser")).toBeTruthy();
     expect((screen.getByLabelText("Etapa 2") as HTMLInputElement).value).toBe("Implementar o Merge Sort");
     expect(screen.getByText("2h")).toBeTruthy();
@@ -211,5 +211,40 @@ describe("novo objetivo com IA — W27 → W29 → W30 preenchida (IA1, IA3)", (
     expect(draft).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Escrever" }));
     expect((screen.getByLabelText("O que você precisa entregar?") as HTMLTextAreaElement).value).toBe(TEXT);
+  });
+});
+
+describe("novo objetivo — Entrega em dia/mês/ano (28/11/2026)", () => {
+  const manual = () => {
+    render(<NewGoalModal onClose={() => {}} onCreated={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Prefiro preencher à mão" }));
+  };
+
+  it("o campo é texto com o placeholder dd/mm/aaaa e põe as barras enquanto digita", () => {
+    manual();
+    const entrega = screen.getByLabelText("Entrega") as HTMLInputElement;
+    expect(entrega.type).toBe("text");
+    expect(entrega.placeholder).toBe("dd/mm/aaaa");
+    fireEvent.change(entrega, { target: { value: "2411" } });
+    expect(entrega.value).toBe("24/11");
+  });
+
+  it("o prazo do rascunho da IA aparece como dia/mês/ano", async () => {
+    vi.spyOn(goalAssistantRepository, "draft").mockResolvedValue({ draft: DRAFT, engine: "llm" });
+    render(<NewGoalModal onClose={() => {}} onCreated={() => {}} />);
+    fireEvent.change(screen.getByLabelText("O que você precisa entregar?"), { target: { value: TEXT } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Analisar com IA" })));
+    expect((screen.getByLabelText("Entrega") as HTMLInputElement).value).toBe("24/11/2026");
+  });
+
+  it("data incompleta ou inexistente avisa e não cria", async () => {
+    const create = vi.spyOn(goalsRepository, "create");
+    manual();
+    fireEvent.change(screen.getByLabelText("Objetivo"), { target: { value: "Trabalho" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar etapa" }));
+    fireEvent.change(screen.getByLabelText("Entrega"), { target: { value: "31022026" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Encaixar no meu calendário" })));
+    expect(screen.getByRole("alert").textContent).toBe("Confere a data de entrega: use dia/mês/ano, como 24/11/2026.");
+    expect(create).not.toHaveBeenCalled();
   });
 });

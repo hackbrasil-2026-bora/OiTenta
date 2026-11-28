@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ApiError } from "@/modules/core/data/api-error";
 import { ICON_BTN, KICKER, PRIMARY_BTN, SCRIM, SECONDARY_BTN, TERTIARY_BTN } from "@/modules/core/components/ui";
 import { formatDuration } from "@/modules/core/format/time.format";
+import { brDateToIso, isoToBrDate, maskBrDate } from "@/modules/core/format/br-date.format";
 import Broto, { type BrotoMood } from "@/modules/landing/components/broto.component";
 import { goalAssistantRepository, goalsRepository, type CreateGoalResponse } from "../data";
 import {
@@ -23,7 +24,8 @@ import {
 // W30 preenchida pelo rascunho da IA (IA1). Se a IA falha, ou pelo "Prefiro preencher à mão" (IA3,
 // provisório, fora do protótipo), a W30 abre vazia: o objetivo manual (P20, 4f).
 // Adaptações intencionais na W30: "A IA achou" só com requisitos (o contrato não traz o chip "entrega");
-// sem a prévia "Cabe até…", que depende do motor do plano; o prazo é um campo de data opcional (P3).
+// sem a prévia "Cabe até…", que depende do motor do plano; o prazo é um campo de data opcional (P3),
+// digitado em dia/mês/ano (o <input type="date"> mostrava mm/dd/aaaa em navegador em inglês; 28/11/2026).
 // A aba "Colar link" (W28) é só visual até a decisão sobre o UC03.
 // Outras adaptações:
 // - o "Voltar" da W30 fecha o modal (no protótipo, volta à W27); há [DECIDIR] aberto no afazeres;
@@ -60,6 +62,8 @@ export default function NewGoalModal({ onClose, onCreated }: NewGoalModalProps) 
   const [text, setText] = useState("");
   const [link, setLink] = useState("");
   const [form, setForm] = useState(emptyGoalForm);
+  /** A Entrega como o usuário digita (dd/mm/aaaa); vira YYYY-MM-DD em form.deadline ao encaixar. */
+  const [deadlineText, setDeadlineText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const count = form.steps.length;
@@ -71,16 +75,20 @@ export default function NewGoalModal({ onClose, onCreated }: NewGoalModalProps) 
     setPhase("analyzing");
     try {
       const { draft } = await goalAssistantRepository.draft(text.trim());
-      setForm(formFromDraft(draft));
+      const filled = formFromDraft(draft);
+      setForm(filled);
+      setDeadlineText(isoToBrDate(filled.deadline));
     } catch {
       // 503, outro erro HTTP, rede ou timeout: formulário manual (4f).
       setForm(emptyGoalForm());
+      setDeadlineText("");
     }
     setPhase("result");
   };
 
   const preencherAMao = () => {
     setForm(emptyGoalForm());
+    setDeadlineText("");
     setPhase("result");
   };
 
@@ -90,10 +98,15 @@ export default function NewGoalModal({ onClose, onCreated }: NewGoalModalProps) 
       setError(ERROR_MESSAGES[errors[0]]);
       return;
     }
+    const deadline = brDateToIso(deadlineText);
+    if (deadline === null) {
+      setError("Confere a data de entrega: use dia/mês/ano, como 24/11/2026.");
+      return;
+    }
     setError(null);
     setSaving(true);
     try {
-      onCreated(await goalsRepository.create(toCreateGoalInput(form)));
+      onCreated(await goalsRepository.create(toCreateGoalInput({ ...form, deadline })));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Algo deu errado. Tenta de novo.");
     } finally {
@@ -209,9 +222,12 @@ export default function NewGoalModal({ onClose, onCreated }: NewGoalModalProps) 
                     <i className="ph ph-flag-checkered text-[20px] text-tx2" />
                     <input
                       id="goal-deadline"
-                      type="date"
-                      value={form.deadline}
-                      onChange={(e) => setForm({ ...form, deadline: e.target.value })}
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="dd/mm/aaaa"
+                      maxLength={10}
+                      value={deadlineText}
+                      onChange={(e) => setDeadlineText(maskBrDate(e.target.value))}
                       className="min-w-0 flex-1 border-0 bg-transparent text-[16px]/none font-bold text-tx outline-0"
                     />
                   </span>

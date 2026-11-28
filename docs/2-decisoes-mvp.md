@@ -724,3 +724,6 @@ Dependências técnicas indispensáveis para as aprovadas funcionarem (ex.: `@vi
 
 ### AT12 — Calendário web com o dia inteiro (00h–24h)
 - **Decisão (28/11/2026):** na Semana e no Dia do calendário web, a grade vai sempre da meia-noite às 23h59 (00h–24h, 40 px por hora), no lugar das 08h–23h do protótipo. Um bloco que passa da meia-noite aparece até o fim do dia. As horas rolam dentro do cartão, com o cabeçalho dos dias fixo, e a grade abre (e reabre ao trocar de semana, dia ou visão) rolada até 1h antes da hora atual. **Diferença em relação ao design.** **Status:** definitiva.
+
+### AT13 — Login e cadastro do web sem demo e sem valores preenchidos
+- **Decisão (28/11/2026):** para a versão do hackathon, saem do web os botões "Entrar direto como Arthur (demo)" e "Pular e ver o onboarding (demo)", e o login deixa de vir preenchido com o e-mail e a senha do protótipo (W03): os campos começam vazios, só com os placeholders, como no cadastro. O endpoint `/auth/demo` e o usuário demo do seed continuam no backend; o e2e entra pelo formulário com `DEMO_EMAIL`/`DEMO_PASSWORD` do `apps/backend/.env`. No cadastro, os requisitos da senha (os da `StrongPasswordRule`) aparecem abaixo do campo, e a Entrega do novo objetivo é digitada em dd/mm/aaaa.

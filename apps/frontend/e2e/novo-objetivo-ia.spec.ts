@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { isoToBrDate } from "../src/modules/core/format/br-date.format";
 
 // Tarefa 11 (web): novo objetivo pelo assistente (IA1), de ponta a ponta, contra o backend local real.
 // O Playwright sobe o backend com AI_PROVIDER=rules e AI_FALLBACK=rules (IA6): o rascunho vem do motor de
@@ -75,7 +76,7 @@ test("novo objetivo com IA (motor de regras): texto → W30 preenchida → Encai
     await page.goto("/entrar");
     await page.getByLabel("E-mail", { exact: true }).fill(email);
     await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
-    // O nome acessível leva o glifo do ícone da seta ("Entrar "); o do demo continua com "direto como…".
+    // O nome acessível leva o glifo do ícone da seta ("Entrar ").
     await page.getByRole("button", { name: /^Entrar\W*$/ }).click();
     await expect(page).toHaveURL(/\/hoje$/);
   });
@@ -96,7 +97,7 @@ test("novo objetivo com IA (motor de regras): texto → W30 preenchida → Encai
   await test.step("W30 preenchida pelo rascunho", async () => {
     await expect(dialog.getByText("Novo objetivo · 3 de 3")).toBeVisible();
     await expect(dialog.getByLabel("Objetivo", { exact: true })).toHaveValue(GOAL_TITLE);
-    await expect(dialog.getByLabel("Entrega", { exact: true })).toHaveValue(deadline);
+    await expect(dialog.getByLabel("Entrega", { exact: true })).toHaveValue(isoToBrDate(deadline));
     await expect(dialog.getByText(`${STEPS.length} etapas · edite o que quiser`)).toBeVisible();
     await expect(dialog.getByText(/^Total\s*5h$/)).toBeVisible();
     for (let i = 0; i < STEPS.length; i++) {
