@@ -10,10 +10,9 @@ import { schedulingRepository } from "@/modules/scheduling/data";
 import { authRepository } from "../data";
 import { PASSWORD_RULES, missingPasswordRules, passwordErrorMessage } from "../logic/password-rules.logic";
 
-// W03 login e W04 cadastro (AppLogin.dc.html). No login, os campos vêm preenchidos como no protótipo;
-// no cadastro, começam vazios, só com os placeholders. Sem as opções de demo (versão do hackathon,
-// 28/11/2026). No cadastro, os requisitos da senha aparecem abaixo do campo e o "Criar conta" diz o que falta.
-const PROTOTYPE_LOGIN = { email: "arthur@faculdade.edu.br", password: "bora1234" };
+// W03 login e W04 cadastro (AppLogin.dc.html). Os campos começam vazios, só com os placeholders (no
+// protótipo, o login vinha preenchido). Sem as opções de demo. Ambos tirados para a versão do hackathon
+// (28/11/2026). No cadastro, os requisitos da senha aparecem abaixo do campo e o "Criar conta" diz o que falta.
 export type AuthMode = "login" | "cadastro";
 
 const TEXT = {
@@ -57,8 +56,8 @@ export default function LoginPage({ mode }: { mode: AuthMode }) {
   const t = TEXT[mode];
   const isCad = mode === "cadastro";
   const [nome, setNome] = useState("");
-  const [email, setEmail] = useState(isCad ? "" : PROTOTYPE_LOGIN.email);
-  const [senha, setSenha] = useState(isCad ? "" : PROTOTYPE_LOGIN.password);
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
   const [error, setError] = useState<string | null>(null);
   // Depois de um "Criar conta" com senha fraca, o aviso acompanha a senha enquanto ela é corrigida.
   const [checkPassword, setCheckPassword] = useState(false);
