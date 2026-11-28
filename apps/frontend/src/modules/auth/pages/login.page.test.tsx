@@ -20,9 +20,19 @@ describe("W03 login", () => {
     expect(screen.queryByRole("button", { name: /demo/i })).toBeNull();
   });
 
+  it("começa com os campos vazios e com placeholders (sem os valores do protótipo, 28/11/2026)", () => {
+    render(<LoginPage mode="login" />);
+    const email = screen.getByLabelText("E-mail") as HTMLInputElement;
+    const senha = screen.getByLabelText("Senha") as HTMLInputElement;
+    expect([email.value, senha.value]).toEqual(["", ""]);
+    expect([email.placeholder, senha.placeholder]).toEqual(["voce@faculdade.edu.br", "••••••••"]);
+  });
+
   it("Entrar envia e-mail e senha", async () => {
     const login = vi.spyOn(authRepository, "login");
     render(<LoginPage mode="login" />);
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "arthur@faculdade.edu.br" } });
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "bora1234" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Entrar" })));
     expect(login).toHaveBeenCalledWith({ email: "arthur@faculdade.edu.br", password: "bora1234" });
   });
