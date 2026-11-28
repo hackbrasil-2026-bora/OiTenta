@@ -15,7 +15,8 @@ const nunito = Nunito({
   weight: ["400", "600", "700", "800"],
 });
 
-// Ícone da aba: o Broto (src/app/icon.png e apple-icon.png, do ícone do app iOS).
+// Ícone da aba: o Broto (src/app/icon.png e apple-icon.png, do ícone do app iOS, e favicon.ico, que
+// substitui no cache do navegador o ícone antigo do Next).
 export const metadata: Metadata = {
   title: "bora",
   description: "A IA quebra seus trabalhos em etapas, encaixa no seu calendário e te leva do zero ao foco.",
